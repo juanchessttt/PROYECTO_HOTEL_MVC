@@ -1,0 +1,152 @@
+body{
+    background-color: rgb(255, 209, 141);
+}
+.inicio1{
+    width: 100%;
+    height: 500px;
+    border-radius: 20px;
+}
+.inicio1:hover{
+    cursor: pointer;
+}
+h1{
+    text-align: center;
+    margin: 0 auto;
+    font-size: 50px;
+}
+.titulo1::after{
+    content: '';
+    width: 100%;
+    height: 3px;
+    border-radius: 5px;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+}
+nav{
+    height: 100px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    background-color: antiquewhite;
+
+}
+nav li{
+    float: left;
+    list-style-type: none;
+    padding-left: 50px;
+    margin-top: 20px;
+}
+li a{
+    display: block;
+    color: rgb(255, 255, 255);
+    text-align: center;
+    padding: 15px;
+    background-color: rgba(165, 42, 42, 0.486);
+    text-decoration: none;
+    width: 200px;
+}
+li a:hover{
+    background-color: rgba(255, 170, 67, 0.655);
+}
+.contenedor{
+    display: flex;
+    padding: 30px;
+}
+
+.izquierda{
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 80%;
+    height: 500px;
+    text-align: center;
+    align-items: center;
+    border-radius: 20px;
+    background-color: bisque;
+    margin-right: 20px;
+}
+.izquierda img{
+    width: 450px;
+    height: 300px;
+}
+.derecha{
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 80%;
+    height: 500px;
+    text-align: center;
+    align-items: center;
+    border-radius: 20px;
+    background-color: bisque;
+}
+.derecha form{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+.izquierda h2{
+    color: rgb(198, 96, 1);
+}
+.tabla1{
+    border: 1px solid black;
+}
+.tabla1 th{
+    border: 1px solid black;
+}
+
+.formulario2{
+    
+    display: flex;
+    flex-direction: column;
+    width: 500px;
+    height: 700px;
+    border-radius: 20%;
+    margin-block-start: 20px;
+    margin-block-end: 20px;
+    background-image: url(../img/pngtree-the-concept-of-online-hotel-booking-concept-of-online-hotel-booking-picture-image_2188899.jpg);
+    text-align: center;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: rgb(255, 115, 0);
+    margin-right: 30px;
+    font-size: 30px;
+}
+
+
+/* ============================================
+   Navegación de páginas públicas (index, nosotros, reservas info)
+   ============================================ */
+.public-nav {
+    background: #2c3e50;
+    padding: 12px 0;
+}
+
+.public-nav ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+}
+
+.public-nav li {
+    margin: 0 15px;
+}
+
+.public-nav a {
+    color: #ecf0f1;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: background 0.3s;
+}
+
+.public-nav a:hover {
+    background: #1abc9c;
+}
