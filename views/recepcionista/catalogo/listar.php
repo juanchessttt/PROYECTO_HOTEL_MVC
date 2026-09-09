@@ -10,7 +10,7 @@ require BASE_PATH . '/views/layout/nav_recepcionista.php';
     <header class="page-header"><h1>Catálogo de Productos y Servicios</h1></header>
 
     <nav class="page-header">
-        <a href="crear.php" class="btn">Crear Producto</a>
+        <a href="crear.php" class="btn">Crear producto o servicio</a>
     </nav>
 
     <table>

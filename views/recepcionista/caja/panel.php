@@ -27,6 +27,7 @@ require BASE_PATH . '/views/layout/nav_recepcionista.php';
     </div>
 
     <nav class="page-header">
+        <a href="entrada.php" class="btn">Registrar Entrada</a>
         <a href="salida.php" class="btn">Registrar Salida</a>
         <a href="administracion.php" class="btn-warning">Movimiento de Administración</a>
     </nav>

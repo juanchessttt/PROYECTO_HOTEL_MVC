@@ -4,12 +4,18 @@ class CajaController
     private Turno $turnoModel;
     private Movimiento $movimientoModel;
     private CatalogoVenta $catalogoVentaModel;
+    private Pago $pagoModel;
+    private PagoDetalle $pagoDetalleModel;
+    private Hospedaje $hospedajeModel;
 
     public function __construct(private Database $db)
     {
         $this->turnoModel = new Turno($db);
         $this->movimientoModel = new Movimiento($db);
         $this->catalogoVentaModel = new CatalogoVenta($db);
+        $this->pagoModel = new Pago($db);
+        $this->pagoDetalleModel = new PagoDetalle($db);
+        $this->hospedajeModel = new Hospedaje($db);
     }
 
     public function turnoActual(): ?array
@@ -28,6 +34,26 @@ class CajaController
             $this->catalogoVentaModel->listar(),
             fn(array $item) => $item['tipo'] === 'Producto' && $item['estado'] === 'Activo'
         );
+    }
+
+    public function serviciosActivos(): array
+    {
+        return array_filter(
+            $this->catalogoVentaModel->listar(),
+            fn(array $item) => $item['tipo'] === 'Servicio' && $item['estado'] === 'Activo'
+        );
+    }
+
+    public function hospedajesActivosConSaldo(): array
+    {
+        $hospedajes = $this->hospedajeModel->listarActivos();
+
+        foreach ($hospedajes as &$h) {
+            $pagado = $this->pagoDetalleModel->totalPagadoPorReferencia('Hospedaje', (int) $h['id_hospedaje']);
+            $h['saldo_pendiente'] = (float) $h['valor_total'] - $pagado;
+        }
+
+        return $hospedajes;
     }
 
     public function abrirTurno(): ?string
@@ -168,6 +194,136 @@ class CajaController
         if (!$id) {
             return 'No se pudo registrar el movimiento.';
         }
+
+        redirect('panel.php');
+    }
+
+        public function registrarEntrada(): ?string
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return null;
+        }
+        csrf_verify();
+
+        $turno = $this->turnoModel->turnoAbierto();
+        if (!$turno || (int) $turno['id_usuario'] !== (int) Auth::userId()) {
+            return 'No tienes un turno abierto para registrar esta entrada.';
+        }
+
+        $subtipo = input($_POST, 'subtipo'); // 'producto' | 'servicio' | 'hospedaje'
+        $metodoPago = input($_POST, 'metodo_pago');
+
+        if ($metodoPago === '') {
+            return 'Selecciona un método de pago.';
+        }
+
+        if ($subtipo === 'hospedaje') {
+            $idHospedaje = (int) input($_POST, 'id_hospedaje', '0');
+            $monto = (float) input($_POST, 'monto', '0');
+
+            if ($idHospedaje <= 0 || $monto <= 0) {
+                return 'Selecciona un hospedaje e indica un monto válido.';
+            }
+
+            $hospedaje = $this->hospedajeModel->buscarPorId($idHospedaje);
+            if (!$hospedaje || $hospedaje['estado'] !== 'Activo') {
+                return 'El hospedaje seleccionado no es válido.';
+            }
+
+            $pagado = $this->pagoDetalleModel->totalPagadoPorReferencia('Hospedaje', $idHospedaje);
+            $saldoPendiente = (float) $hospedaje['valor_total'] - $pagado;
+
+            if ($monto > $saldoPendiente) {
+                return 'El monto no puede ser mayor al saldo pendiente ($' . number_format($saldoPendiente, 0) . ').';
+            }
+
+            $montoEfectivo = ($metodoPago === 'Efectivo') ? $monto : 0.0;
+            $montoTransferencia = ($metodoPago === 'Transferencia') ? $monto : 0.0;
+
+            $idPago = $this->pagoModel->crear((int) $turno['id_turno'], $monto, $montoEfectivo, $montoTransferencia);
+            if (!$idPago) {
+                return 'No se pudo registrar el pago.';
+            }
+
+            $descripcion = 'Hospedaje: ' . $hospedaje['nombres'] . ' ' . $hospedaje['apellidos'];
+            $this->pagoDetalleModel->crear($idPago, 'Hospedaje', $idHospedaje, $descripcion, $monto);
+
+            $this->movimientoModel->crear(
+                (int) $turno['id_turno'], 'Hospedaje', $metodoPago, $descripcion, $monto, 'Entrada', null, null
+            );
+
+            redirect('panel.php');
+        }
+
+        if ($subtipo === 'servicio') {
+            $idItem = (int) input($_POST, 'id_item_servicio', '0');
+
+            if ($idItem <= 0) {
+                return 'Selecciona un servicio.';
+            }
+
+            $item = $this->catalogoVentaModel->buscarPorId($idItem);
+            if (!$item || $item['tipo'] !== 'Servicio' || $item['estado'] !== 'Activo') {
+                return 'El servicio seleccionado no es válido.';
+            }
+
+            $monto = (float) $item['precio'];
+            $montoEfectivo = ($metodoPago === 'Efectivo') ? $monto : 0.0;
+            $montoTransferencia = ($metodoPago === 'Transferencia') ? $monto : 0.0;
+
+            $idPago = $this->pagoModel->crear((int) $turno['id_turno'], $monto, $montoEfectivo, $montoTransferencia);
+            if (!$idPago) {
+                return 'No se pudo registrar el pago.';
+            }
+
+            $this->pagoDetalleModel->crear($idPago, 'Servicio', $idItem, $item['nombre'], $monto);
+
+            $this->movimientoModel->crear(
+                (int) $turno['id_turno'], 'Servicio', $metodoPago, $item['nombre'], $monto, 'Entrada', null, null
+            );
+
+            redirect('panel.php');
+        }
+
+        if ($subtipo !== 'producto') {
+            return 'Selecciona un tipo de entrada válido.';
+        }
+
+        $idItem = (int) input($_POST, 'id_item', '0');
+        $cantidad = (int) input($_POST, 'cantidad', '0');
+
+        if ($idItem <= 0 || $cantidad <= 0) {
+            return 'Selecciona un producto e indica una cantidad válida.';
+        }
+
+        $item = $this->catalogoVentaModel->buscarPorId($idItem);
+        if (!$item || $item['tipo'] !== 'Producto' || $item['estado'] !== 'Activo') {
+            return 'El producto seleccionado no es válido.';
+        }
+
+        if ($cantidad > (int) $item['existencias']) {
+            return 'No hay suficiente stock para vender esa cantidad.';
+        }
+
+        $monto = $cantidad * (float) $item['precio'];
+        $montoEfectivo = ($metodoPago === 'Efectivo') ? $monto : 0.0;
+        $montoTransferencia = ($metodoPago === 'Transferencia') ? $monto : 0.0;
+
+        $idPago = $this->pagoModel->crear((int) $turno['id_turno'], $monto, $montoEfectivo, $montoTransferencia);
+        if (!$idPago) {
+            return 'No se pudo registrar el pago.';
+        }
+
+        $this->pagoDetalleModel->crear($idPago, 'Producto', $idItem, $item['nombre'], $monto);
+
+        $descontado = $this->catalogoVentaModel->descontarStockPorVenta($idItem, $cantidad);
+        if (!$descontado) {
+            return 'No se pudo descontar el stock; la venta no se completó correctamente. Contacta al administrador.';
+        }
+
+        $this->movimientoModel->crear(
+            (int) $turno['id_turno'], 'Producto', $metodoPago, $item['nombre'], $monto, 'Entrada', $cantidad, null
+        );
 
         redirect('panel.php');
     }

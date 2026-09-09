@@ -53,4 +53,37 @@ class CatalogoVenta
             [$cantidad, $costoUnitario, $idItem]
         );
     }
+
+    public function ajustarExistencias(int $idItem, int $cantidadNueva): bool
+    {
+        return (bool) $this->db->execute(
+            'UPDATE catalogo_ventas
+                SET existencias = ?
+              WHERE id_item = ? AND tipo = "Producto"',
+            'ii',
+            [$cantidadNueva, $idItem]
+        );
+    }
+
+        public function descontarStockPorVenta(int $idItem, int $cantidad): bool
+    {
+        return (bool) $this->db->execute(
+            'UPDATE catalogo_ventas
+                SET existencias = existencias - ?
+              WHERE id_item = ? AND tipo = "Producto" AND existencias >= ?',
+            'iii',
+            [$cantidad, $idItem, $cantidad]
+        );
+    }
+
+    public function editar(int $idItem, string $nombre, float $precio, string $estado): bool
+    {
+        return (bool) $this->db->execute(
+            'UPDATE catalogo_ventas
+                SET nombre = ?, precio = ?, estado = ?
+              WHERE id_item = ?',
+            'sdsi',
+            [$nombre, $precio, $estado, $idItem]
+        );
+    }
 }
