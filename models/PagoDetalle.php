@@ -30,4 +30,17 @@ class PagoDetalle
         );
         return (float) $fila['total'];
     }
+
+    public function resumenPorCategoria(string $fechaDesde, string $fechaHasta): array
+    {
+        return $this->db->select(
+            'SELECT pd.categoria, COALESCE(SUM(pd.monto), 0) AS total
+               FROM pago_detalle pd
+               INNER JOIN pagos p ON pd.id_pago = p.id_pago
+              WHERE DATE(p.fecha) BETWEEN ? AND ?
+              GROUP BY pd.categoria',
+            'ss',
+            [$fechaDesde, $fechaHasta]
+        );
+    }
 }

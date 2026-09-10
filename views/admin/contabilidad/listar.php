@@ -10,7 +10,7 @@ require BASE_PATH . '/views/layout/nav_admin.php';
 
     <nav class="page-header">
         <a href="turnos.php" class="btn">Historial de Turnos</a>
-        <a href="#" class="btn" style="opacity:0.5; pointer-events:none;">Ventas por Período</a>
+        <a href="ventas.php" class="btn">Ventas por Período</a>
         <a href="ajustes.php" class="btn">Ajustes de Inventario</a>
         <a href="#" class="btn-warning" style="opacity:0.5; pointer-events:none;">Estado Financiero (Próximamente)</a>
     </nav>
